@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#0B1F38"/>
+  <text x="32" y="38" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="800" font-style="italic" fill="#FFFFFF">GSS</text>
+  <path d="M10 50 C 24 44, 40 43, 56 38 C 42 48, 26 51, 10 50 Z" fill="#13C9BE"/>
+</svg>

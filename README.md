@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GSS Staffing Inc: Website
 
-## Getting Started
+Marketing website for GSS Staffing Inc (HR and Recruitment Agency, Brampton, ON).
+Five static pages and one registration API that stores form submissions in MongoDB. There is no admin panel or authentication.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router, Turbopack), TypeScript, Tailwind CSS v4, MongoDB Atlas + Mongoose, React Hook Form + Zod, Lucide icons, optional Nodemailer.
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # then fill in values
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Quality checks:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The public pages work without any environment variables. The form returns a friendly error until `MONGODB_URI` is set.
 
-## Learn More
+## Environment variables
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Required | Purpose |
+|---|---|---|
+| `MONGODB_URI` | For the form | MongoDB Atlas connection string (server-only) |
+| `NEXT_PUBLIC_SITE_URL` | For production | e.g. `https://www.example.com`. Enables canonical URLs and absolute sitemap/OG links |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `CONTACT_RECEIVER_EMAIL` | Optional | Email notification after each saved registration. All six are needed to enable it |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Spam protection and rate limiting need no extra variables.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Updating content
 
-## Deploy on Vercel
+| What | Where |
+|---|---|
+| Phone, email, address, social links | `config/site.ts` (phone/email/social stay hidden while empty) |
+| Navigation and CTA targets | `config/navigation.ts` |
+| Images | `config/images.ts`, `data/industries.ts`. To replace a photo, overwrite the file in `public/images/` with one of the same name and ratio |
+| Industries, services, FAQs, values, process steps | `data/*.ts` |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Registration API
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`POST /api/registrations` (JSON). The route runs these steps in order:
+
+1. Content-type and body size checks (10 KB limit, returns 413)
+2. Rate limit: 5 requests per IP per 10 minutes, per server instance (returns 429)
+3. Strict Zod validation shared with the client form. Unknown fields are rejected (returns 400)
+4. Spam checks: a hidden honeypot field and a minimum fill time. Spam gets a silent success and nothing is stored
+5. Connect to MongoDB (cached connection) and store one `Registration` document (returns 201)
+6. If SMTP is configured, send the notification email after the response. An email failure never affects the saved record
+
+The site has no GET, list, edit, or delete endpoints. To view submissions, use MongoDB Atlas → Browse Collections → `registrations`.
+
+> **Rate limiting note:** the limiter is in-memory, so each warm Vercel instance keeps its own count. That stops bursts without extra services. If you need a global limit, replace `lib/rate-limit.ts` with a shared store such as Upstash Redis. The function signature stays the same.
+
+## Deploying to Vercel
+
+1. Import the repository in Vercel.
+2. Add the environment variables above.
+3. In MongoDB Atlas → Network Access, allow Vercel to connect (`0.0.0.0/0`, or use the Vercel integration).
+4. Deploy. All five pages are statically prerendered. Only `/api/registrations` runs on demand.
+
+## Photography
+
+The initial photos come from Unsplash (free licence). They are cropped and stored locally as WebP in `public/images/`. Replace them with the client's own photography when it is available.
